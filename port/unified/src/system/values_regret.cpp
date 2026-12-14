@@ -186,7 +186,6 @@ void useRegretValues()
     ::XAN_MOVIE_HOST = regret_values::XAN_MOVIE_HOST;
     ::SUBTITLE_STYLE = regret_values::SUBTITLE_STYLE;
     ::SOUND_FLEX_TAGGED = regret_values::SOUND_FLEX_TAGGED;
-    ::SOUND_FLEX_MODE = regret_values::SOUND_FLEX_MODE;
     ::SONG_NAMES = regret_values::SONG_NAMES;
     ::SONG_FILES = regret_values::SONG_FILES;
     ::REGION_SONGS = regret_values::REGION_SONGS;
@@ -213,7 +212,6 @@ void useRegretValues()
     ::PRODUCTION = regret_values::PRODUCTION;
     ::GOODBYE = regret_values::GOODBYE;
     ::GOODBYE_WITH_CHEATS = regret_values::GOODBYE_WITH_CHEATS;
-    ::SHUTDOWN_AFTER_START = regret_values::SHUTDOWN_AFTER_START;
     ::SHUTDOWN_ENDS_FADES = regret_values::SHUTDOWN_ENDS_FADES;
     ::START_CHECKS_FILES = regret_values::START_CHECKS_FILES;
     ::LOADING_STEP = regret_values::LOADING_STEP;

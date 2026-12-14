@@ -11,6 +11,7 @@
 #include "hostpath.h"
 #include "iso9660.h"
 
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -271,6 +272,31 @@ std::uint32_t checkTimestamp(const fs::path &root, const char *name, std::chrono
 
 }
 
+namespace {
+
+/* Why a call failed, for the player (fileFailureText): the file's place on
+ * the host and the host's reason, the absence when the call kept no error,
+ * the place alone for a file that is there; cut to the room given. A
+ * place's text is UTF-8 whatever its characters (portPathText). */
+void failureTexts(const fs::path &root)
+{
+    char text[1024];
+    const std::string fixed = portPathText(portHostPath("STATIC\\FIXED.DAT"));
+    fileFailureText("STATIC\\FIXED.DAT", EACCES, text, sizeof(text));
+    check(text == fixed + ": " + std::strerror(EACCES), std::string("the place and the reason: ") + text);
+    fileFailureText("MISSING.DAT", 0, text, sizeof(text));
+    check(text == portPathText(root / "MISSING.DAT") + ": " + std::strerror(ENOENT),
+          std::string("no error kept, no file: ") + text);
+    fileFailureText("readme.txt", 0, text, sizeof(text));
+    check(text == portPathText(root / "readme.txt"), std::string("no error kept, the file there: ") + text);
+    fileFailureText("STATIC\\FIXED.DAT", EACCES, text, 8);
+    check(std::strlen(text) == 7 && fixed.compare(0, 7, text) == 0, std::string("cut to its room: ") + text);
+    const char8_t *korean = u8"\uc138\uc774\ube0c";
+    check(portPathText(fs::path(korean)) == reinterpret_cast<const char *>(korean), "a place's text in UTF-8");
+}
+
+}
+
 int main()
 {
     fs::path home = fs::current_path();
@@ -293,6 +319,7 @@ int main()
     check(same(portHostPath("STATIC\\FIXED.DAT"), root / "STATIC" / "fixed.dat"), "host path of STATIC\\FIXED.DAT");
     check(same(portHostPath("C:\\static\\Fixed.Dat"), root / "STATIC" / "fixed.dat"), "host path with the drive");
     check(portHostPath("NEW.SAV") == root / "NEW.SAV", "a new file keeps its name");
+    failureTexts(root);
     check(search("*.SAV", 0) == std::set<std::string>{"SAVE1.SAV", "SAVE2.SAV"}, "*.SAV");
     check(search("*.*", 0) == std::set<std::string>{"SAVE1.SAV", "SAVE2.SAV", "README.TXT", "NOEXT"},
           "*.* (the long name has no 8.3 form)");

@@ -203,11 +203,13 @@ CruSystem::CruSystem(i16 argc, char **argv)
 }
 
 namespace {
-/* DOS 3Ch: creates path; its handle (the platform's file), or -1. */
-i16 createFile(char *path)
+/* DOS 3Ch: creates path; its handle (the platform's file), or -1 with the
+ * host's error in error (the port's, for checkFiles' message). */
+i16 createFile(char *path, int &error)
 {
     const FileResult result = fileCreate(path);
     if (result.error != 0) {
+        error = result.error;
         return -1;
     }
     return static_cast<i16>(result.value);
@@ -220,19 +222,24 @@ void closeFile(i16 handle)
 
 /* Halts when DOS cannot open 20 files: creates FHACK0, FHACK1, ... until it
  * fails, then closes and removes them. The table holds 100 handles and is
- * not checked: the platform's files run out at 65 (files.h), as DOS's. */
+ * not checked: the platform's files run out at 65 (files.h), as DOS's, so
+ * the port halts here only when the game's folder takes no file, which the
+ * original's message does not tell: the port's last line says why. */
 void checkFiles()
 {
     i16 *handles = new i16[100];
     i16 count = 0;
     i16 i;
     char name[32];
+    int error = 0;
+    char why[1024];
 
     memset(handles, 0, 200);
     for (;;) {
         snprintf(name, sizeof(name), "FHACK%d", count);
-        const i16 handle = createFile(name);
+        const i16 handle = createFile(name, error);
         if (handle < 0) {
+            fileFailureText(name, error, why, sizeof(why));
             break;
         }
         handles[count++] = handle;
@@ -245,7 +252,9 @@ void checkFiles()
     delete[] handles;
     if (count < 20) {
         currentSystem = nullptr;
-        haltMessage("\n\rYou need to have the line FILES=25 in your CONFIG.SYS\n\r");
+        haltMessage(haltFormat(
+            "\n\rYou need to have the line FILES=25 in your CONFIG.SYS\n\r(FHACK%d could not be made: %s)\n\r", count,
+            why));
     }
 }
 }
@@ -450,7 +459,11 @@ void CruSystem::shutdown()
 {
     Process *process;
 
-    if (SHUTDOWN_AFTER_START && cruStarted == 0U) {
+    /* No Regret's: nothing before startup got through (cruStarted); the
+     * run's end releases what it made (gameRelease). No Remorse's original
+     * went on and faded to the start's palette, which the start had not
+     * taken yet: a halt in its start crashed after its message. */
+    if (cruStarted == 0U) {
         return;
     }
     stopMusic();
@@ -499,7 +512,12 @@ void CruSystem::shutdown()
         }
         killItemProcesses(0, FADE_TYPE, Priority(PRIORITY_EQUAL | BASE_LEVEL));
     }
-    fadeToPaletteAndWait(&startPalette, 40);
+    /* The port's: startPalette is taken after cruStarted is set
+     * (startupScreen); a halt between, a palette file that cannot be read,
+     * has none to fade to. The original's faded from no entries. */
+    if (startPalette.data != nullptr) {
+        fadeToPaletteAndWait(&startPalette, 40);
+    }
     exitKernel();
     if (SHUTDOWN_ENDS_FADES) {
         while (inputKeyWaiting()) {

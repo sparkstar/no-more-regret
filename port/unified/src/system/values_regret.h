@@ -357,7 +357,6 @@ inline constexpr int SHAPE_CREDITS = 0x112;
 inline constexpr bool SHAPE_SOUNDS = true;
 inline constexpr bool SHARE_BY_MEMORY_SIZE = true;
 inline constexpr bool SHOT_HITS_AS_ITEM = false;
-inline constexpr bool SHUTDOWN_AFTER_START = true;
 inline constexpr bool SHUTDOWN_ENDS_FADES = true;
 inline constexpr bool SILENCER_SPRITE = true;
 inline constexpr i16 SLOTS_X = 53;
@@ -371,7 +370,6 @@ inline constexpr std::array<const char *, 23> SONG_NAMES = {
 inline constexpr std::array<SongTurns, 0> SONG_TURNS{};
 inline constexpr int SONG_TURNS_CAPACITY = 0;
 inline constexpr int SOUND_CACHE_SPARE = (15000 + 4096);
-inline constexpr int SOUND_FLEX_MODE = FILE_READ;
 inline constexpr bool SOUND_FLEX_TAGGED = false;
 inline constexpr u32 SOUND_FRAGMENT_SIZE = 315000;
 inline constexpr bool STANDING_PUTS_WEAPON_AWAY = false;

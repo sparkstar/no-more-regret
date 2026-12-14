@@ -184,7 +184,9 @@ void closeAnimFile()
 
 void openAnimFile()
 {
-    animFile.open(makePath(nullptr, staticDirectory, gameFiles[GAME_ANIM], nullptr), FILE_READWRITE, 0);
+    /* The port's: read only. The original opened it to write too, which it
+     * never does (typeflag.dat's the same, type.cpp's loadInfos). */
+    animFile.open(makePath(nullptr, staticDirectory, gameFiles[GAME_ANIM], nullptr), FILE_READ, 0);
 }
 
 /* Nothing calls them (1188:08d9, 08e6): closes anim.dat, and 1 when shape

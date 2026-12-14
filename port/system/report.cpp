@@ -16,7 +16,25 @@
 
 namespace {
 
-/* The text at the end of regret.log, after the time. */
+/* text without its carriage returns and the spaces and line ends at its
+ * ends: the game's messages end their lines as DOS does and often start
+ * with one. */
+std::string trimmedText(const char *text)
+{
+    std::string kept;
+    for (const char *at = text; *at != 0; at++) {
+        if (*at != '\r') {
+            kept += *at;
+        }
+    }
+    const std::size_t first = kept.find_first_not_of(" \n\t");
+    if (first == std::string::npos) {
+        return "";
+    }
+    return kept.substr(first, kept.find_last_not_of(" \n\t") - first + 1);
+}
+
+/* The text at the end of regret.log, after the time, its lines one. */
 void logLine(const char *text)
 {
     const std::string name = std::string(PROFILE_NAME) + ".log";
@@ -24,16 +42,24 @@ void logLine(const char *text)
         char when[32];
         const std::time_t now = std::time(nullptr);
         std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
-        std::fprintf(log, "%s %s\n", when, text);
+        std::string line = trimmedText(text);
+        for (char &c : line) {
+            c = c == '\n' ? ' ' : c;
+        }
+        std::fprintf(log, "%s %s\n", when, line.c_str());
         std::fclose(log);
     }
 }
 
 }
 
-std::string endMessageText(const char *reportPath)
+std::string endMessageText(const char *reason, const char *reportPath)
 {
     std::string text = "The game stopped because of an error.";
+    if (const std::string why = trimmedText(reason != nullptr ? reason : ""); !why.empty()) {
+        text += "\n\n";
+        text += why;
+    }
     if (reportPath != nullptr && *reportPath != 0) {
         text += "\n\nA report of it is in\n";
         text += reportPath;
@@ -52,7 +78,7 @@ void hostEndMessage(const char *text)
         return;
     }
     logLine(text);
-    windowMessage(endMessageText(crashReportPath()).c_str());
+    windowMessage(endMessageText(text, crashReportPath()).c_str());
 }
 
 void hostNotice(const char *text)

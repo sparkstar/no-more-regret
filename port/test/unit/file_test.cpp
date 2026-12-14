@@ -92,7 +92,7 @@ void allocationFailure(std::source_location place)
     throw Halted{place.function_name(), "out of memory"};
 }
 
-void openFailure(const char *name, std::source_location place)
+void openFailure(const char *name, int /*unused*/, std::source_location place)
 {
     throw Halted{place.function_name(), name};
 }

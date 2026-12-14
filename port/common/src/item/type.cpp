@@ -70,7 +70,10 @@ void TypeFlags::loadInfos()
         allocationFailure();
     }
     strcpy(path, makePath(nullptr, staticDirectory, gameFiles[GAME_TYPEFLAG], nullptr));
-    const File file(path, FILE_READWRITE, 0);
+    /* The port's: read only. The original opened it to write too, which it
+     * never does: a game folder the player cannot write to (under Program
+     * Files) halted here, and a missing file was made empty. */
+    const File file(path, FILE_READ, 0);
     file.read(infos, static_cast<ui16>(SHAPES * sizeof(ShapeInfo)), 0);
 }
 
@@ -88,7 +91,8 @@ void TypeFlags::loadNames()
     }
     strcpy(path, makePath(nullptr, editorDirectory, "typename.dat", nullptr));
     if (fileExists(path) != 0) {
-        const File file(path, FILE_READWRITE, 0);
+        /* The port's: read only, as typeflag.dat (loadInfos). */
+        const File file(path, FILE_READ, 0);
         /* The file starts with the name of shape 0. */
         file.read(names, static_cast<ui16>((SHAPES - 1) * sizeof(*names)), sizeof(*names));
     }

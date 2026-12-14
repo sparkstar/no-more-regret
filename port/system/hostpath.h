@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <vector>
 
 std::filesystem::path portHostPath(const char *dosPath);
@@ -41,5 +42,9 @@ void portSetPlayersFiles(const std::vector<PlayerFile> &files);
 const int PORT_DRIVE = 3;
 /* fopen of a host path, which Windows takes in wide characters. */
 std::FILE *portHostFopen(const std::filesystem::path &path, const char *mode);
+/* A host path as the messages show it: UTF-8, whatever its characters
+ * (Windows' path::string() takes the code page, which may not have them,
+ * and throws then). */
+[[nodiscard]] std::string portPathText(const std::filesystem::path &path);
 
 #endif

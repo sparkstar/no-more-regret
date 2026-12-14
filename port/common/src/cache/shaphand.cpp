@@ -306,7 +306,11 @@ ShapeHandler::ShapeHandler() : ShapeCacheHandler(0)
         shapeFlex = new EditableFlex(shapes.path(), FILE_READWRITE, -1);
         trimSwap();
     } else {
-        shapeFlex = new EditableFlex(shapes.path(), FILE_READWRITE, -1);
+        /* The port's: read only in a full install, which never writes it
+         * (trimSwap and getFrame write a partial install's). The original
+         * opened it to write too: a game folder the player cannot write to
+         * (under Program Files) halted here. */
+        shapeFlex = new EditableFlex(shapes.path(), allShapes != 0U ? FILE_READ : FILE_READWRITE, -1);
     }
 }
 
@@ -532,7 +536,11 @@ void ShapeHandler::createSwap()
         flex.create(makePath(nullptr, staticDirectory, gameFiles[GAME_SHAPES], nullptr), SHAPES);
         created = true;
     }
-    FastFlex shapes(makePath(nullptr, staticDirectory, gameFiles[GAME_SHAPES], nullptr), FILE_READWRITE, -1);
+    /* The port's: read only unless it was made just now, the only time it
+     * is written here (the original's opened it to write always, as the
+     * constructor's). */
+    FastFlex shapes(makePath(nullptr, staticDirectory, gameFiles[GAME_SHAPES], nullptr),
+                    created ? FILE_READWRITE : FILE_READ, -1);
     u8 *used = new u8[SHAPES];
     memset(used, 0, SHAPES);
     i16 i;

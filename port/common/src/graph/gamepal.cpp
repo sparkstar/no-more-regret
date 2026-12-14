@@ -19,10 +19,13 @@ Palette *&loadedPalette = gameGlobal<Palette *>(nullptr);
 }
 
 /* xformpal.dat. It changes nothing of Flex: the constructor makes the path
- * after new, as the original calls makePath inside the allocation's test. */
+ * after new, as the original calls makePath inside the allocation's test.
+ * The port's: read only. The original opened it to write too, which only
+ * PaletteTables::save does, and nothing calls it: a game folder the player
+ * cannot write to (under Program Files) halted here. */
 class XformFlex : public Flex {
 public:
-    XformFlex() : Flex(makePath(nullptr, staticDirectory, gameFiles[GAME_XFORMPAL], nullptr), FILE_READWRITE, 1) {}
+    XformFlex() : Flex(makePath(nullptr, staticDirectory, gameFiles[GAME_XFORMPAL], nullptr), FILE_READ, 1) {}
 };
 
 void CycleResumer::run()
