@@ -343,6 +343,11 @@ void portCommandLine(int &argc, char **&argv)
     if (!game.empty() && game != PROFILE_NAME) {
         restartAs(game, given.data());
     }
+    /* A run that writes where it keeps the player's files (a replay's go to
+     * its sandbox): it ends here, saying what to do, when it cannot. */
+    if (replay.empty()) {
+        checkWritableFolder();
+    }
     if (asked && replay.empty()) {
         rememberGame(game);
     }

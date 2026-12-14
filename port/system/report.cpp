@@ -1,7 +1,9 @@
 /* See report.h. */
 #include "report.h"
+#include "gamefolder.h"
 #include "gamememory.h"
 #include "host.h"
+#include "hostpath.h"
 #include "window.h"
 #include "crash.h"
 #include "profile.h"
@@ -12,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <string>
 
 namespace {
@@ -34,11 +37,12 @@ std::string trimmedText(const char *text)
     return kept.substr(first, kept.find_last_not_of(" \n\t") - first + 1);
 }
 
-/* The text at the end of regret.log, after the time, its lines one. */
+/* The text at the end of regret.log, after the time, its lines one; in the
+ * player's folder with one (gamefolder.h). */
 void logLine(const char *text)
 {
-    const std::string name = std::string(PROFILE_NAME) + ".log";
-    if (std::FILE *log = std::fopen(name.c_str(), "a")) {
+    const std::filesystem::path name = std::string(PROFILE_NAME) + ".log";
+    if (std::FILE *log = portHostFopen(playerFolder().empty() ? name : playerFolder() / name, "a")) {
         char when[32];
         const std::time_t now = std::time(nullptr);
         std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
@@ -106,6 +110,22 @@ void portRefuse(const char *format, ...)
     std::fflush(stdout);
     std::fprintf(stderr, "%s\n", text);
     std::fflush(stderr);
+    windowExit(3);
+}
+
+void portCannotStart(const char *format, ...)
+{
+    char text[2048];
+    std::va_list arguments;
+    va_start(arguments, format);
+    std::vsnprintf(text, sizeof(text), format, arguments);
+    va_end(arguments);
+    std::fflush(stdout);
+    std::fprintf(stderr, "%s: %s\n", PROFILE_NAME, text);
+    std::fflush(stderr);
+    if (windowRun()) {
+        windowMessage(text);
+    }
     windowExit(3);
 }
 

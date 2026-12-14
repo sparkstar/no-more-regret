@@ -1,6 +1,7 @@
-/* Fatal errors and unexpected crashes leave a report beside the game (or in
- * REGRET_CRASH_DIR). A signal handler writes its essential fields with
- * async-signal-safe calls before attempting a best-effort stack trace. */
+/* Fatal errors and unexpected crashes leave a report beside the game's saves
+ * (or in REGRET_CRASH_DIR). A signal handler writes its essential fields
+ * with async-signal-safe calls before attempting a best-effort stack trace.
+ * The reports' paths are UTF-8, which Windows opens in wide characters. */
 #include "crash.h"
 #include "portversion.h"
 
@@ -39,15 +40,34 @@ char executablePath[4096] = "port";
 char programName[64] = "port";
 char programTitle[128] = "Crusader";
 char reportTime[32];
+/* Where the reports go (installCrashHandler's folder), empty for the
+ * current directory. */
+std::filesystem::path reportFolder;
 std::once_flag pathOnce;
 std::atomic_flag reporting = ATOMIC_FLAG_INIT;
 
 void makePath(char *out, const std::filesystem::path &directory, const char *name)
 {
-    const std::string path = (directory / name).string();
+    const std::u8string path = (directory / name).u8string();
     if (path.size() < sizeof(reportPath)) {
         std::memcpy(out, path.c_str(), path.size() + 1);
     }
+}
+
+/* fopen of a report's UTF-8 path. */
+std::FILE *openReport(const char *path, const char *mode)
+{
+#ifdef _WIN32
+    wchar_t wide[sizeof(reportPath)];
+    wchar_t wideMode[8];
+    if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, sizeof(reportPath)) == 0 ||
+        MultiByteToWideChar(CP_UTF8, 0, mode, -1, wideMode, 8) == 0) {
+        return nullptr;
+    }
+    return _wfopen(wide, wideMode);
+#else
+    return std::fopen(path, mode);
+#endif
 }
 
 void preparePaths()
@@ -73,6 +93,8 @@ void preparePaths()
         if (!error) {
             std::filesystem::create_directories(directory, error);
         }
+    } else if (!reportFolder.empty()) {
+        directory = reportFolder;
     } else {
         directory = std::filesystem::current_path(error);
     }
@@ -89,7 +111,7 @@ void preparePaths()
 const char *reportFile(std::FILE *&file)
 {
     for (const char *path : {reportPath, fallbackPath}) {
-        if ((*path != 0) && ((file = std::fopen(path, "wb")) != nullptr)) {
+        if ((*path != 0) && ((file = openReport(path, "wb")) != nullptr)) {
             return path;
         }
     }
@@ -194,7 +216,11 @@ void miniDump(const char *logPath, EXCEPTION_POINTERS *exception)
         return;
     }
     std::memcpy(suffix, ".dmp", 5);
-    HANDLE file = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    wchar_t wide[sizeof(reportPath)];
+    if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, sizeof(reportPath)) == 0) {
+        return;
+    }
+    HANDLE file = CreateFileW(wide, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         return;
     }
@@ -203,7 +229,7 @@ void miniDump(const char *logPath, EXCEPTION_POINTERS *exception)
                                      exception ? &info : nullptr, nullptr, nullptr);
     CloseHandle(file);
     if (!written) {
-        DeleteFileA(path);
+        DeleteFileW(wide);
     } else {
         std::fprintf(stderr, "%s: minidump: %s\n", programName, path);
     }
@@ -391,11 +417,13 @@ void terminateCrash()
 
 } // namespace
 
-void installCrashHandler(const char *executable, const char *name, const char *title)
+void installCrashHandler(const char *executable, const char *name, const char *title,
+                         const std::filesystem::path &folder)
 {
-    /* Before the paths, which have the name. */
+    /* Before the paths, which have the name and the folder. */
     std::snprintf(programName, sizeof(programName), "%s", name);
     std::snprintf(programTitle, sizeof(programTitle), "%s", title);
+    reportFolder = folder;
     std::call_once(pathOnce, preparePaths);
     std::snprintf(executablePath, sizeof(executablePath), "%s", (executable != nullptr) ? executable : name);
     std::set_terminate(terminateCrash);
