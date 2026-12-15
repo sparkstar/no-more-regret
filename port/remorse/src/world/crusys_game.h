@@ -22,9 +22,7 @@ inline constexpr const char *PRODUCTION = "";
 /* The last line, without and with the cheats (shutdown). */
 inline constexpr const char *GOODBYE = "CRUSADER:  No Remorse\n\r";
 inline constexpr const char *GOODBYE_WITH_CHEATS = "No pity.  No mercy.  No remorse.\n\r";
-/* shutdown does nothing before startup got through (cruStarted), ends the
- * fades and drops the keys: No Regret's. */
-inline constexpr bool SHUTDOWN_AFTER_START = false;
+/* shutdown ends the fades and drops the keys: No Regret's. */
 inline constexpr bool SHUTDOWN_ENDS_FADES = false;
 /* The start checks the program's files and greets at Christmas before the
  * kernel starts (startup): No Regret's; No Remorse's starts the kernel after the first loading step. */

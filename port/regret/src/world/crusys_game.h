@@ -23,9 +23,7 @@ inline constexpr const char *PRODUCTION = "A Loose Cannon Production";
 /* The last line, without and with the cheats (shutdown). */
 inline constexpr const char *GOODBYE = "No pity.  No mercy.  No regret.\n\r";
 inline constexpr const char *GOODBYE_WITH_CHEATS = "No pity.  No mercy.  No regret.\n\r";
-/* shutdown does nothing before startup got through (cruStarted), ends the
- * fades and drops the keys. */
-inline constexpr bool SHUTDOWN_AFTER_START = true;
+/* shutdown ends the fades and drops the keys. */
 inline constexpr bool SHUTDOWN_ENDS_FADES = true;
 /* The start checks the program's files and greets at Christmas before the
  * kernel starts (startup). */

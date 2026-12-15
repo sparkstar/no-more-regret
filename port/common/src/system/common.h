@@ -62,8 +62,11 @@ extern i16 &debugLevel;
 [[gnu::format(printf, 1, 2)]] const char *haltFormat(const char *format, ...);
 /* "Out of memory in file %s, line %d." (12d0:01fe) */
 [[noreturn]] void allocationFailure(std::source_location place = CALL_PLACE);
-/* "Unable to open file %s, in file %s, line %d.", then a breakpoint (12d0:02eb). */
-[[noreturn]] void openFailure(const char *name, std::source_location place = CALL_PLACE);
+/* "Unable to open file %s, in file %s, line %d.", then a breakpoint (12d0:02eb).
+ * The port's next line says why, for the player: the file's place on the
+ * host and the host's reason for error (an errno; 0 when the caller has
+ * none, files.h's fileFailureText). */
+[[noreturn]] void openFailure(const char *name, int error = 0, std::source_location place = CALL_PLACE);
 /* Formats into formatBuffer and prints it when level is at least debugLevel (12d0:0342). */
 [[gnu::format(printf, 2, 3)]] void debugPrintf(i16 level, const char *format, ...);
 /* debugPrintf, then waits for a key (12d0:03ee). */

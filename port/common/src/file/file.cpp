@@ -62,7 +62,10 @@ void File::create(const char *path)
     const FileResult result = fileCreate(path);
     if (result.error != 0) {
         fileError = result.error;
-        haltMessage(haltFormat("Unable to create file.  Error #%d", fileError));
+        /* The port's second line: the file and why, for the player. */
+        char why[1024];
+        fileFailureText(path, result.error, why, sizeof(why));
+        haltMessage(haltFormat("Unable to create file.  Error #%d\n%s", result.error, why));
     }
     handle = static_cast<int>(result.value);
     if (handle != -1) {
@@ -101,7 +104,7 @@ void File::open(const char *path, u16 openMode, u8 create)
     const FileResult result = fileOpen(path, (openMode & 7) != FILE_READ);
     if (result.error != 0) {
         fileError = result.error;
-        openFailure(path);
+        openFailure(path, result.error);
     }
     handle = static_cast<int>(result.value);
     this->mode = openMode;

@@ -10,6 +10,7 @@
 #include "system.h"
 #include "input.h"
 #include "host.h"
+#include "files.h"
 
 namespace {
 /* Set by the first halt, so that a failure while halting cannot recurse. */
@@ -24,11 +25,13 @@ namespace {
 /* What haltFormat made. */
 char (&haltText)[1024] = gameGlobal<char[1024]>();
 
-/* What a halt printed, also where a run with a window shows it (the port's
- * host.h's hostEndMessage). */
+/* Why a halt ended the run, for the player: what it printed without the
+ * code's place (the crash report and the console have it), where a run
+ * with a window shows it (the port's host.h's hostEndMessage). Room for a
+ * message and a file's place on the host. */
 [[gnu::format(printf, 1, 2)]] void ended(const char *format, ...)
 {
-    char text[256];
+    char text[2048];
     va_list args;
 
     va_start(args, format);
@@ -74,7 +77,7 @@ void halt(std::source_location place)
         hostPrint("%s", separator);
         hostPrint("%s\r\n", reason);
         hostPrint("%s", separator);
-        ended("%s", reason);
+        ended("Halted.");
     }
     hostExit(1);
 }
@@ -92,7 +95,7 @@ void haltMessage(const char *message, std::source_location place)
         hostPrint("%s", separator);
         hostPrint("Halted%s.\r\n%s\r\n", where, (message != nullptr) ? message : "");
         hostPrint("%s", separator);
-        ended("Halted%s.\n%s", where, (message != nullptr) ? message : "");
+        ended("%s", (message != nullptr && *message != 0) ? message : "Halted.");
     }
     hostExit(1);
 }
@@ -110,7 +113,7 @@ void allocationFailure(std::source_location place)
         hostPrint("%s", separator);
         hostPrint("%s\r\n", reason);
         hostPrint("%s", separator);
-        ended("%s", reason);
+        ended("Out of memory.");
     }
     hostExit(1);
 }
@@ -130,26 +133,28 @@ void allocationFailureMessage(const char *message, std::source_location place)
         hostPrint("%s", separator);
         hostPrint("Out of memory%s.\r\n%s\r\n", where, (message != nullptr) ? message : "");
         hostPrint("%s", separator);
-        ended("Out of memory%s.\n%s", where, (message != nullptr) ? message : "");
+        ended("Out of memory.\n%s", (message != nullptr) ? message : "");
     }
     hostExit(1);
 }
 
-void openFailure(const char *name, std::source_location place)
+void openFailure(const char *name, int error, std::source_location place)
 {
     if (halting == 0U) {
         halting = 1;
         char where[512];
         placeText(where, sizeof(where), ", in ", place);
-        char reason[768];
-        snprintf(reason, sizeof(reason), "Unable to open file %s%s.", name, where);
+        char why[1024];
+        fileFailureText(name, error, why, sizeof(why));
+        char reason[1920];
+        snprintf(reason, sizeof(reason), "Unable to open file %s%s.\r\n%s", name, where, why);
         crashReport(reason);
         hostPrint("%s", separator);
         hostPrint("%s\r\n", reason);
         hostPrint("%s", separator);
         hostDebugBreak();
         systemShutdown(0);
-        ended("%s", reason);
+        ended("Unable to open file %s.\n%s", name, why);
     }
     hostExit(1);
 }

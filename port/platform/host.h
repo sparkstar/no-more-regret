@@ -21,9 +21,9 @@ void hostTextMode(int mode);
  * it, beside the text screen's rows. */
 [[gnu::format(printf, 1, 2)]] int hostPrint(const char *format, ...);
 
-/* Why the run ends, as the game's halts print it: in a run with a window
- * also in regret.log, and a message box that says the game stopped and
- * where the crash report is (report.h). */
+/* Why the run ends, as the game's halts print it without the code's place:
+ * in a run with a window also in regret.log, and a message box that says
+ * the game stopped, why, and where the crash report is (report.h). */
 void hostEndMessage(const char *text);
 /* What the run passes over and goes on from (the sound's trouble, which
  * the original ended with): on the standard error, and in a run with a

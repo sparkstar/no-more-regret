@@ -17,7 +17,6 @@ extern bool PRODUCTION_LINE;
 extern const char *PRODUCTION;
 extern const char *GOODBYE;
 extern const char *GOODBYE_WITH_CHEATS;
-extern bool SHUTDOWN_AFTER_START;
 extern bool SHUTDOWN_ENDS_FADES;
 extern bool START_CHECKS_FILES;
 extern const char *LOADING_STEP;

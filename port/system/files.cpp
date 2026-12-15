@@ -585,6 +585,33 @@ std::vector<std::uint8_t> fileContents(const char *path)
     return bytes;
 }
 
+void fileFailureText(const char *path, int error, char *text, std::size_t size)
+{
+    const SystemSide systemSide;
+    std::string place;
+    std::error_code ignored;
+    if (const std::optional<std::string> member = imageMember(path)) {
+        place = portPathText(cdImage()->path()) + " (" + *member + ")";
+    } else {
+        const fs::path host = portHostPath(path);
+        place = portPathText(host);
+        if (error == 0 && !fs::exists(host, ignored)) {
+            error = ENOENT;
+        }
+    }
+    if (error != 0) {
+        std::snprintf(text, size, "%s: %s", place.c_str(), std::strerror(error));
+    } else {
+        std::snprintf(text, size, "%s", place.c_str());
+    }
+}
+
+std::string portPathText(const fs::path &path)
+{
+    const std::u8string text = path.u8string();
+    return {text.begin(), text.end()};
+}
+
 std::FILE *portHostFopen(const fs::path &path, const char *mode)
 {
 #ifdef _WIN32

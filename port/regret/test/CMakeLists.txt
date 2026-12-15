@@ -94,6 +94,11 @@ if(GAME_DATA_regret)
   # modal result unset, which the port sets as the Enter path does).
   add_test(NAME difficulty COMMAND ${PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/scenario/difficulty.py ${CRUSADER})
 
+  # The start when its install fails it: a file missing before and after
+  # the start got through, the install not writable; a halt that says the
+  # file's place and why, never a crash.
+  add_test(NAME startfail COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/startfail.py ${CRUSADER})
+
   # Milestone 2: the first mission under scripted input, walking and firing,
   # twice from fresh installs, the same screens and states.
   scenario_test(milestone2 regret milestone2 ${CRUSADER} ${SAVEFIELDS})

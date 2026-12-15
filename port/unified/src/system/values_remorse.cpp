@@ -186,7 +186,6 @@ void useRemorseValues()
     ::XAN_MOVIE_HOST = remorse_values::XAN_MOVIE_HOST;
     ::SUBTITLE_STYLE = remorse_values::SUBTITLE_STYLE;
     ::SOUND_FLEX_TAGGED = remorse_values::SOUND_FLEX_TAGGED;
-    ::SOUND_FLEX_MODE = remorse_values::SOUND_FLEX_MODE;
     ::SONG_NAMES = remorse_values::SONG_NAMES;
     ::SONG_FILES = remorse_values::SONG_FILES;
     ::REGION_SONGS = remorse_values::REGION_SONGS;
@@ -213,7 +212,6 @@ void useRemorseValues()
     ::PRODUCTION = remorse_values::PRODUCTION;
     ::GOODBYE = remorse_values::GOODBYE;
     ::GOODBYE_WITH_CHEATS = remorse_values::GOODBYE_WITH_CHEATS;
-    ::SHUTDOWN_AFTER_START = remorse_values::SHUTDOWN_AFTER_START;
     ::SHUTDOWN_ENDS_FADES = remorse_values::SHUTDOWN_ENDS_FADES;
     ::START_CHECKS_FILES = remorse_values::START_CHECKS_FILES;
     ::LOADING_STEP = remorse_values::LOADING_STEP;

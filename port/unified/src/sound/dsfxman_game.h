@@ -7,5 +7,4 @@
 #include "file.h"
 
 extern bool SOUND_FLEX_TAGGED;
-extern int SOUND_FLEX_MODE;
 #endif

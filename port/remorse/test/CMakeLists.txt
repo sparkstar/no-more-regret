@@ -107,6 +107,8 @@ if(GAME_DATA_remorse)
   # WAV, screens and states.
   scenario_test(remorse_milestone3 remorse milestone3 ${CRUSADER} ${REMORSE_SAVEFIELDS})
 
+  # The start when its install fails it, as No Regret's startfail.
+  add_test(NAME remorse_startfail COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/startfail.py ${CRUSADER})
   # The replay and the capture, as No Regret's replay_run.
   add_test(NAME remorse_replay_run COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/replay.py ${CRUSADER})
   # The missions' scenarios (No Regret's missions): the starts, the pads,

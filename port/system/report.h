@@ -1,12 +1,14 @@
 /* How a run says why it ends. The game's halts (halt.cpp) print on the
  * standard output and the port's own ends on the standard error in any run,
- * and the crash report (compat/crash.h) has why; a run with a window has no
- * console to see them (a Windows program's closes with it, one started from
- * the desktop has none), so the why goes to the end of regret.log in the
- * current directory (the install's), with the time, and a message box over
- * the window says only that the game stopped and where the report is
- * (endMessageText): what went wrong is for the report. Script runs (the
- * tests) and the build without a window leave the box and the log out.
+ * and the crash report (compat/crash.h) has why, with the code's place; a
+ * run with a window has no console to see them (a Windows program's closes
+ * with it, one started from the desktop has none), so the why goes to the
+ * end of regret.log in the current directory (the install's), with the
+ * time, and a message box over the window says that the game stopped, why
+ * (without the code's place, which is for the report: a file that cannot be
+ * opened, with its place on the host and the host's reason) and where the
+ * report is (endMessageText). Script runs (the tests) and the build without
+ * a window leave the box and the log out.
  * hostEndMessage (host.h) is the game's way in; hostNotice puts what a run
  * passes over and goes on from on the standard error and, with a window, in
  * regret.log. A mistake in what the run was given (the command line, a
@@ -24,7 +26,8 @@
  * on the standard error, then the exit code 3; no crash report, box or
  * log. */
 [[noreturn, gnu::format(printf, 1, 2)]] void portRefuse(const char *format, ...);
-/* The message box's text at the end: the game stopped, and the report's
- * place when there is one (nullptr: none). */
-[[nodiscard]] std::string endMessageText(const char *reportPath);
+/* The message box's text at the end: the game stopped, why (reason, the
+ * game's DOS line ends and the spaces at its ends left out; nothing when it
+ * is empty), and the report's place when there is one (nullptr: none). */
+[[nodiscard]] std::string endMessageText(const char *reason, const char *reportPath);
 #endif

@@ -333,7 +333,6 @@ inline constexpr int SHAPE_NERVE_GAS_GRENADE = 0x34f;
 inline constexpr bool SHAPE_SOUNDS = false;
 inline constexpr bool SHARE_BY_MEMORY_SIZE = false;
 inline constexpr bool SHOT_HITS_AS_ITEM = true;
-inline constexpr bool SHUTDOWN_AFTER_START = false;
 inline constexpr bool SHUTDOWN_ENDS_FADES = false;
 inline constexpr bool SILENCER_SPRITE = false;
 inline constexpr i16 SLOTS_X = 72;
@@ -347,7 +346,6 @@ inline constexpr std::array<const char *, 21> SONG_NAMES = {nullptr, "m01", "m02
 inline constexpr std::array<SongTurns, 1> SONG_TURNS{{{16, {"m16a", "m16b", "m16c"}}}};
 inline constexpr int SONG_TURNS_CAPACITY = 1;
 inline constexpr int SOUND_CACHE_SPARE = 4096;
-inline constexpr int SOUND_FLEX_MODE = FILE_READWRITE;
 inline constexpr bool SOUND_FLEX_TAGGED = true;
 inline constexpr u32 SOUND_FRAGMENT_SIZE = 300000;
 inline constexpr bool STANDING_PUTS_WEAPON_AWAY = true;

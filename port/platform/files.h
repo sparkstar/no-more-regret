@@ -70,6 +70,12 @@ std::size_t fileStreamWrite(std::FILE *stream, const void *buffer, std::size_t s
 char *fileStreamLine(std::FILE *stream, char *buffer, int size);
 [[gnu::format(printf, 2, 3)]] int fileStreamPrint(std::FILE *stream, const char *format, ...);
 int fileStreamClose(std::FILE *stream);
+/* Why a call on path failed, for the player: the file's place on the host
+ * and the host's reason for error (an errno, as FileResult has it; 0 for a
+ * call that keeps none, the file's absence then), as "C:\Games\Crusader\
+ * STATIC\TYPEFLAG.DAT: Permission denied"; the place alone without a
+ * reason. In text, cut to size. */
+void fileFailureText(const char *path, int error, char *text, std::size_t size);
 /* A file's bytes, none when it cannot be read: read on the system's side,
  * in the host's heap, so that a look at a file (the check of a saved game
  * before its load) takes nothing of the arena's (system/gamememory.h). */

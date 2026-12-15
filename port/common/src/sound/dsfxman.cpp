@@ -31,11 +31,15 @@ void initSoundEffects()
 
     if (effectsStarted == 0U) {
         path = makePath(nullptr, soundDirectory, "sound", "flx");
+        /* Read only in both games. No Remorse's original opened its
+         * TagFlex to write too, which wrote the file's head and names back
+         * at its close, unchanged: a game folder the player cannot write to
+         * (under Program Files) halted here. */
         if (soundFlex == nullptr) {
             if (SOUND_FLEX_TAGGED) {
-                soundFlex = new TagFlex(path, SOUND_FLEX_MODE, -1);
+                soundFlex = new TagFlex(path, FILE_READ, -1);
             } else {
-                soundFlex = new FastFlex(path, SOUND_FLEX_MODE, -1);
+                soundFlex = new FastFlex(path, FILE_READ, -1);
             }
         }
         setSoundFlex(soundFlex);

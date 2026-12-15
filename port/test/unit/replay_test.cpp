@@ -310,15 +310,26 @@ void debugFeatures()
           "--game, --version, the game's own: none");
 }
 
-/* The message box at the end: that the game stopped, and where the report
- * is; nothing of why (the report's). */
+/* The message box at the end: that the game stopped, why (the halt's
+ * message, its DOS line ends and the blanks at its ends out), and where the
+ * report is. */
 void endMessage()
 {
-    check(endMessageText(nullptr) == "The game stopped because of an error.", "no report");
-    check(endMessageText("") == "The game stopped because of an error.", "an empty path: no report");
-    check(endMessageText("/games/regret/regret-crash-1.log") ==
-              "The game stopped because of an error.\n\nA report of it is in\n/games/regret/regret-crash-1.log",
-          "the report's place: " + endMessageText("/games/regret/regret-crash-1.log"));
+    const std::string stopped = "The game stopped because of an error.";
+    check(endMessageText(nullptr, nullptr) == stopped, "no reason, no report");
+    check(endMessageText("", "") == stopped, "an empty reason and path: neither");
+    check(endMessageText(" \n\r \n\r", nullptr) == stopped, "a reason of blanks: none");
+    check(endMessageText(nullptr, "/games/regret/regret-crash-1.log") ==
+              stopped + "\n\nA report of it is in\n/games/regret/regret-crash-1.log",
+          "the report's place: " + endMessageText(nullptr, "/games/regret/regret-crash-1.log"));
+    const std::string files =
+        endMessageText("\n\rYou need to have the line FILES=25 in your CONFIG.SYS\n\r(FHACK0 could "
+                       "not be made: C:\\Game\\FHACK0: Permission denied)\n\r",
+                       "C:\\Game\\regret-crash-1.log");
+    check(files == stopped +
+                       "\n\nYou need to have the line FILES=25 in your CONFIG.SYS\n(FHACK0 could not be made: "
+                       "C:\\Game\\FHACK0: Permission denied)\n\nA report of it is in\nC:\\Game\\regret-crash-1.log",
+          "a halt's message, its lines as the box's: " + files);
 }
 
 }
