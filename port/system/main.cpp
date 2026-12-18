@@ -26,9 +26,10 @@ int main(int argc, char *argv[])
         return 0;
     }
     /* Into the folder the game's data are in (a GOG install the program was
-     * copied into), drive C, where the crash reports go too. */
+     * copied into), drive C; the crash reports go in the player's folder
+     * with one (playerfolder.h), else there too. */
     enterGameFolder();
-    installCrashHandler(argv[0], PROFILE_NAME, PROFILE_TITLE);
+    installCrashHandler(argv[0], PROFILE_NAME, PROFILE_TITLE, playerFolder());
     /* The port's own options out before the game reads the rest. */
     portCommandLine(argc, argv);
     /* On the game thread when the run has a window (window.h). */

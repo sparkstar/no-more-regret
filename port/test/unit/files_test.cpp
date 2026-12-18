@@ -10,6 +10,7 @@
 #include "filestate.h"
 #include "hostpath.h"
 #include "iso9660.h"
+#include "playerfolder.h"
 
 #include <cerrno>
 #include <chrono>
@@ -28,6 +29,7 @@
 #else
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -426,6 +428,101 @@ int main()
           "sandbox: a name found once");
     portSandbox({});
     fs::remove_all(sandbox);
+
+    /* The player's folder (hostpath.h's portPlayerFolder, playerfolder.h):
+     * made once, with the game folder's player's files; then the player's
+     * files only there, the game's read and written where they are, a new
+     * file made there, a game's file moved there; a search sees both, the
+     * player's only from the folder; a replay's sandbox goes before it. */
+    const fs::path player = fs::temp_directory_path() / ("port-player-" + std::to_string(std::random_device()()));
+    PlayerFolderMade folder = makePlayerFolder(player, root);
+    check(folder.made && !folder.error && text(player / "CRUSADER.CFG") == "the player's" &&
+              text(player / "SAVEGAME" / "SAVEGAME.1") == "the player's" && !fs::exists(player / "readme.txt"),
+          "player's folder: made with the player's files only");
+    std::ofstream(root / "CRUSADER.CFG") << "the game folder's, later";
+    folder = makePlayerFolder(player, root);
+    check(!folder.made && !folder.error && text(player / "CRUSADER.CFG") == "the player's",
+          "player's folder: made once, not filled again");
+    std::ofstream(root / "OLD.DAT") << "old";
+    std::ofstream(root / "OWN.DAT") << "own";
+    portPlayerFolder(player);
+    check(same(portHostPath("CRUSADER.CFG"), player / "CRUSADER.CFG"), "player's folder: crusader.cfg there");
+    check(portHostPath("ENHANCED.CFG") == player / "ENHANCED.CFG", "player's folder: a player's file there or none");
+    check(same(portHostPath("STATIC\\FIXED.DAT"), root / "STATIC" / "fixed.dat"),
+          "player's folder: a read of the game's");
+    FileResult inPlace = fileOpen("OWN.DAT", true);
+    check(!inPlace.error && !fileWrite((int)inPlace.value, "t", 1).error && !fileClose((int)inPlace.value).error &&
+              text(root / "OWN.DAT") == "twn" && !fs::exists(player / "OWN.DAT"),
+          "player's folder: a game's file written where it is, not copied");
+    FileResult fresh = fileCreate("STATIC\\NEW.DAT");
+    check(!fresh.error && !fileClose((int)fresh.value).error && fs::exists(player / "STATIC" / "NEW.DAT") &&
+              !fs::exists(root / "STATIC" / "NEW.DAT"),
+          "player's folder: a new file made there");
+    FileResult save = fileCreate("SAVEGAME\\SAVEGAME.4");
+    check(!save.error && !fileClose((int)save.value).error && fs::exists(player / "SAVEGAME" / "SAVEGAME.4") &&
+              !fs::exists(root / "SAVEGAME" / "SAVEGAME.4"),
+          "player's folder: a save made there");
+    check(search("SAVEGAME\\*.*", 0) == std::set<std::string>{"SAVEGAME.1", "SAVEGAME.4"},
+          "player's folder: the saves searched there only");
+    check(search("STATIC\\*.DAT", 0) == std::set<std::string>{"FIXED.DAT", "NEW.DAT"},
+          "player's folder: a search of both");
+    check(fileRename("OLD.DAT", "GONE.DAT") == 0 && !fs::exists(root / "OLD.DAT") && text(player / "GONE.DAT") == "old",
+          "player's folder: a game's file renamed is moved there");
+    bool theirs = true;
+    for (const PlayerFile &file : portPlayersFiles()) {
+        theirs = theirs && file.path.lexically_normal().native().starts_with(player.lexically_normal().native());
+    }
+    check(theirs && portPlayersFiles().size() == 3, "player's folder: the player's files are its");
+    FileSpace playersSpace{};
+    fileFreeSpace(0, &playersSpace);
+    check(playersSpace.sectorsPerCluster == 64 && playersSpace.total > 0, "player's folder: the free space");
+    const fs::path replay = fs::temp_directory_path() / ("port-sandbox-" + std::to_string(std::random_device()()));
+    fs::create_directories(replay);
+    portSandbox(replay);
+    check(portHostPath("CRUSADER.CFG") == replay / "CRUSADER.CFG", "player's folder: a replay's sandbox before it");
+    portSandbox({});
+    fs::remove_all(replay);
+    portPlayerFolder({});
+    fs::remove_all(player);
+    fs::remove(root / "OWN.DAT");
+
+    /* Which runs have one: one asked for on any host; on Windows for a
+     * game folder with the original's program, without a script, under
+     * %LOCALAPPDATA%; none else. */
+    PlayerFolderAsk ask{
+        .windows = true, .original = true, .script = false, .asked = {}, .localAppData = "/home/a", .game = "regret"};
+    check(playerFolderOf(ask) == fs::path("/home/a") / "No More Regret" / "No Regret", "No Regret's folder");
+    ask.game = "remorse";
+    check(playerFolderOf(ask) == fs::path("/home/a") / "No More Regret" / "No Remorse", "No Remorse's folder");
+    ask.script = true;
+    check(playerFolderOf(ask).empty(), "none for a script's run");
+    ask.script = false;
+    ask.original = false;
+    check(playerFolderOf(ask).empty(), "none without the original's program");
+    ask.original = true;
+    ask.windows = false;
+    check(playerFolderOf(ask).empty(), "none on another host");
+    ask.windows = true;
+    ask.localAppData.clear();
+    check(playerFolderOf(ask).empty(), "none without %LOCALAPPDATA%");
+    ask.asked = "/games/saves";
+    ask.windows = false;
+    ask.script = true;
+    check(playerFolderOf(ask) == fs::path("/games/saves"), "one asked for, whatever the run");
+#ifndef _WIN32
+    /* A folder that cannot be made: the error, and nothing left of it. */
+    if (::geteuid() != 0) {
+        const fs::path locked = fs::temp_directory_path() / ("port-locked-" + std::to_string(std::random_device()()));
+        fs::create_directories(locked);
+        fs::permissions(locked, fs::perms::owner_write, fs::perm_options::remove);
+        folder = makePlayerFolder(locked / "No Regret", root);
+        check(!folder.made && folder.error && !fs::exists(locked / "No Regret"),
+              "player's folder: one that cannot be made, its error");
+        fs::permissions(locked, fs::perms::owner_write, fs::perm_options::add);
+        check(fs::is_empty(locked), "player's folder: nothing left of one that could not be made");
+        fs::remove_all(locked);
+    }
+#endif
 
     imageChecks(root);
 

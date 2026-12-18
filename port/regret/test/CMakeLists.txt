@@ -98,6 +98,9 @@ if(GAME_DATA_regret)
   # the start got through, the install not writable; a halt that says the
   # file's place and why, never a crash.
   add_test(NAME startfail COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/startfail.py ${CRUSADER})
+  # The player's folder: an install no one can write to, the game played,
+  # saved and loaded in the folder REGRET_PLAYER_FOLDER names.
+  add_test(NAME playerfolder COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/playerfolder.py ${CRUSADER})
 
   # Milestone 2: the first mission under scripted input, walking and firing,
   # twice from fresh installs, the same screens and states.

@@ -43,9 +43,18 @@ struct GameFolder {
 [[nodiscard]] const std::filesystem::path &startDirectory();
 /* main's first: into the game's folder, which drive C is (files.h), with a
  * warning on the standard error when its original's program is another
- * version than the port was made from; a GOG install's SAVEGAME made when
- * it is not there. */
+ * version than the port was made from; the run's player's folder chosen
+ * (playerfolder.h), made and filled the first time, with a notice, else a
+ * GOG install's SAVEGAME made when it is not there. */
 void enterGameFolder();
+/* The run's player's folder, empty for none (the game's folder). */
+[[nodiscard]] const std::filesystem::path &playerFolder();
+/* The start's check that the run can write where it keeps the player's
+ * files, the player's folder or the game's: a file made there and removed.
+ * When it cannot, the run ends with what to do (report.h's portCannotStart),
+ * before the game starts. Not for a replay, whose sandbox takes the
+ * writes. */
+void checkWritableFolder();
 /* Back to the directory the program started in, before the program runs
  * again for the other game (restart.h), which finds its folder anew. */
 void leaveGameFolder();

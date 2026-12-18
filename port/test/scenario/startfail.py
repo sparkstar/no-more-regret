@@ -10,11 +10,12 @@ reason, and the exit code 1; never with a crash.
   in the fade to the start's palette.
 - static\\gamepal.pal removed: a halt after it, before the start took its
   palette, which the shutdown does not fade to then.
-- The install not writable (not as root, whose writes go through): No
-  Regret's FILES= check halts, saying which FHACK file could not be made and
-  why; No Remorse's start reads its files only (typeflag.dat, anim.dat,
-  shapes.flx, sound.flx and xformpal.dat, which its original opened to
-  write) and goes to the script's end.
+- No Regret's FHACK0 a directory: its FILES= check halts, saying the file
+  could not be made and why (the only way the port halts there).
+- The install not writable (not as root, whose writes go through): the run
+  ends before the game starts, saying it cannot write to the game's folder
+  and what to do (the exit code 3, no crash report). With a player's folder
+  the game plays there (playerfolder.py).
 
 A halt's crash report (REGRET_CRASH_DIR) has its reason with the file's
 place. Under wine (a Windows build's tests) the place is the host's, on
@@ -108,16 +109,20 @@ def main():
                   f'{name} removed: its place on the host and the reason not said', output)
             check(f'{name}: No such file or directory'.lower() in reports.lower(),
                   f'{name} removed: the crash report has not the place and the reason', reports)
+        if overlay.GAME == 'regret':
+            code, output, reports = run(program, cd, work, 'fhack', lambda install: (install / 'FHACK0').mkdir(),
+                                        True)
+            check(code == 1 and 'FILES=25' in output, f'FHACK0 a directory: the exit code {code}, not FILES='
+                  '\'s halt', output)
+            check('(FHACK0 could not be made: ' in output and 'FHACK0: Is a directory)' in output,
+                  'FHACK0 a directory: FILES= without the file that could not be made and why', output)
         if not hasattr(os, 'geteuid') or os.geteuid() != 0:
             code, output, reports = run(program, cd, work, 'unwritable', lambda install: writable(install, False),
-                                        overlay.GAME == 'regret')
-            if overlay.GAME == 'regret':
-                check(code == 1 and 'FILES=25' in output, f'not writable: the exit code {code}, not FILES='
-                      '\'s halt', output)
-                check('(FHACK0 could not be made: ' in output and 'FHACK0: Permission denied)' in output,
-                      'not writable: FILES= without the file that could not be made and why', output)
-            else:
-                check(code == 0, f'not writable: the exit code {code}, not the script\'s end', output)
+                                        True)
+            check(code == 3, f'not writable: the exit code {code}, not 3', output)
+            check('cannot write to the game\'s folder' in output and 'copy the game to a folder you can write to' in
+                  output, 'not writable: not said, or not what to do', output)
+            check(not reports, 'not writable: a crash report', reports)
         else:
             print('startfail: as root, the install not writable left out')
         if args.keep:

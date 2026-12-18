@@ -19,6 +19,11 @@ std::filesystem::path portHostPath(const char *dosPath);
  * a file there before the current directory's; the player's files
  * (savegame\, crusader.cfg and enhanced.cfg) are only there. */
 void portSandbox(const std::filesystem::path &directory);
+/* The player's folder (playerfolder.h): drive C's player's files are only
+ * there; the game's other files are read there when they are there, else
+ * in the current directory, and written where they are, a new one there.
+ * The free space is its drive's. A replay's sandbox goes before it. */
+void portPlayerFolder(const std::filesystem::path &directory);
 /* The player's files while the run follows a recording (replay.h): they
  * go back with the game's state, as the recording's input that wrote
  * them goes. A file as it was: its path on the host and its bytes, none

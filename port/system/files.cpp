@@ -449,11 +449,20 @@ namespace {
 
 /* The replay's sandbox (portSandbox), none outside a replay. */
 fs::path sandbox;
+/* The player's folder (portPlayerFolder), none without one. */
+fs::path playerFolder;
 
-bool inSandbox(const fs::path &path)
+/* The folder drive C's writes go to before the game's folder: the replay's
+ * sandbox, else the player's folder; none without either. */
+const fs::path &overlay()
 {
-    const std::string mine = sandbox.lexically_normal().string();
-    const std::string theirs = path.lexically_normal().string();
+    return !sandbox.empty() ? sandbox : playerFolder;
+}
+
+bool inOverlay(const fs::path &path)
+{
+    const fs::path::string_type mine = overlay().lexically_normal().native();
+    const fs::path::string_type theirs = path.lexically_normal().native();
     return theirs.compare(0, mine.size(), mine) == 0;
 }
 
@@ -499,7 +508,9 @@ int fileRemove(const char *path)
     return fs::is_regular_file(host, error) && fs::remove(host, error) ? 0 : -1;
 }
 
-/* In a sandbox a file of the current directory is copied, not moved. */
+/* In a sandbox a file of the current directory is copied, not moved; one
+ * moved to the player's folder is copied and removed (the folders may be
+ * on two drives). */
 int fileRename(const char *from, const char *to)
 {
     const SystemSide systemSide;
@@ -514,8 +525,14 @@ int fileRename(const char *from, const char *to)
     }
     beforePlayersWrite(to, target);
     beforePlayersWrite(from, source);
-    if (!sandbox.empty() && !inSandbox(source)) {
+    if (!sandbox.empty() && !inOverlay(source)) {
         copyKeepingTime(source, target, error);
+    } else if (!playerFolder.empty() && !inOverlay(source) && inOverlay(target)) {
+        copyKeepingTime(source, target, error);
+        if (!error) {
+            std::error_code kept;
+            fs::remove(source, kept);
+        }
     } else {
         fs::rename(source, target, error);
     }
@@ -873,19 +890,25 @@ fs::path resolve(const fs::path &root, const std::string &path)
 }
 
 /* A path the game writes: in a sandbox there, after a copy of the current
- * directory's file when the writes keep its bytes. */
+ * directory's file when the writes keep its bytes; with the player's folder
+ * there when it has the file, else the game folder's file where it is (no
+ * copy, which would hide the game's own when it is installed again), else
+ * a new file there. The player's files are only in either. */
 fs::path writablePath(const char *dosPath, bool keep)
 {
     const DosPath path = splitDrive(dosPath);
-    if (sandbox.empty() || !onDriveC(path.drive)) {
+    if (overlay().empty() || !onDriveC(path.drive)) {
         return resolve(driveRoot(path.drive), path.rest);
     }
-    fs::path mine = resolve(sandbox, path.rest);
+    fs::path mine = resolve(overlay(), path.rest);
     std::error_code error;
     if (!fs::exists(mine, error) && !playersOwn(path.rest)) {
         const fs::path theirs = resolve(fs::current_path(), path.rest);
+        if (sandbox.empty() && fs::exists(theirs, error)) {
+            return theirs;
+        }
         fs::create_directories(mine.parent_path(), error);
-        if (keep && fs::is_regular_file(theirs, error)) {
+        if (!sandbox.empty() && keep && fs::is_regular_file(theirs, error)) {
             copyKeepingTime(theirs, mine, error);
         }
     }
@@ -957,7 +980,7 @@ void portPutPlayersFiles(const std::vector<PlayerFile> &files)
 
 std::vector<PlayerFile> portPlayersFiles()
 {
-    const fs::path root = sandbox.empty() ? fs::current_path() : sandbox;
+    const fs::path root = overlay().empty() ? fs::current_path() : overlay();
     std::vector<PlayerFile> files;
     std::error_code error;
     const fs::path saves = resolve(root, "savegame");
@@ -994,10 +1017,10 @@ void portSetPlayersFiles(const std::vector<PlayerFile> &files)
 fs::path portHostPath(const char *dosPath)
 {
     const DosPath path = splitDrive(dosPath);
-    if (sandbox.empty() || !onDriveC(path.drive)) {
+    if (overlay().empty() || !onDriveC(path.drive)) {
         return resolve(driveRoot(path.drive), path.rest);
     }
-    fs::path mine = resolve(sandbox, path.rest);
+    fs::path mine = resolve(overlay(), path.rest);
     std::error_code error;
     if (fs::exists(mine, error) || playersOwn(path.rest)) {
         return mine;
@@ -1010,6 +1033,11 @@ void portSandbox(const fs::path &directory)
     sandbox = directory;
 }
 
+void portPlayerFolder(const fs::path &directory)
+{
+    playerFolder = directory;
+}
+
 int fileFindFirst(const char *path, FileFind *block, int attributes)
 {
     const SystemSide systemSide;
@@ -1019,16 +1047,17 @@ int fileFindFirst(const char *path, FileFind *block, int attributes)
     const std::string pattern = cut == std::string::npos ? text : text.substr(cut + 1);
     char wanted[11];
     fcb(pattern, wanted, true);
-    /* In a sandbox its directory and the current directory's, the one
-     * name once, but the player's files only from the sandbox. */
+    /* In a sandbox or with the player's folder its directory and the
+     * current directory's, the one name once, but the player's files only
+     * from the sandbox or the player's folder. */
     const DosPath place = splitDrive(directory.c_str());
     if (const std::optional<std::string> member = imageMember(directory.c_str())) {
         return findInImage(*member, wanted, attributes, block);
     }
-    const bool merged = !sandbox.empty() && onDriveC(place.drive);
+    const bool merged = !overlay().empty() && onDriveC(place.drive);
     std::vector<fs::path> wheres;
     if (merged) {
-        wheres.push_back(resolve(sandbox, place.rest));
+        wheres.push_back(resolve(overlay(), place.rest));
         wheres.push_back(resolve(fs::current_path(), place.rest));
     } else {
         wheres.push_back(portHostPath(directory.c_str()));
@@ -1109,7 +1138,8 @@ void fileFreeSpace(std::uint8_t drive, FileSpace *table)
 {
     const SystemSide systemSide;
     std::error_code error;
-    const fs::space_info space = fs::space(fs::current_path(), error);
+    /* The player's folder's, where the saves go, with one. */
+    const fs::space_info space = fs::space(playerFolder.empty() ? fs::current_path() : playerFolder, error);
     if ((drive != 0 && drive != PORT_DRIVE) || error) {
         table->sectorsPerCluster = 0xffff;
         return;

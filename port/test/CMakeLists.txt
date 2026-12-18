@@ -7,10 +7,11 @@
 set_directory_properties(PROPERTIES LABELS common)
 game_origin(TEST_ORIGIN regret)
 
-# The platform's files by their paths, a CD's image among them, and
-# compat's path split, which have no oracle (the original's call INT 21h).
+# The platform's files by their paths, a CD's image among them, the
+# player's folder, and compat's path split, which have no oracle (the
+# original's call INT 21h).
 add_executable(files_test unit/files_test.cpp ${PROJECT_SOURCE_DIR}/system/files.cpp ${PROJECT_SOURCE_DIR}/system/iso9660.cpp
-  ${PROJECT_SOURCE_DIR}/system/gamememory.cpp)
+  ${PROJECT_SOURCE_DIR}/system/gamememory.cpp ${PROJECT_SOURCE_DIR}/system/playerfolder.cpp)
 target_include_directories(files_test PRIVATE ${PROJECT_SOURCE_DIR}/system ${PROJECT_SOURCE_DIR}/platform)
 target_link_libraries(files_test PRIVATE compat)
 port_options(files_test)

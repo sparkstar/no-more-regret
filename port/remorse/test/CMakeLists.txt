@@ -109,6 +109,9 @@ if(GAME_DATA_remorse)
 
   # The start when its install fails it, as No Regret's startfail.
   add_test(NAME remorse_startfail COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/startfail.py ${CRUSADER})
+  # The player's folder, as No Regret's playerfolder.
+  add_test(NAME remorse_playerfolder COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/playerfolder.py
+    ${CRUSADER})
   # The replay and the capture, as No Regret's replay_run.
   add_test(NAME remorse_replay_run COMMAND ${PYTHON} ${PROJECT_SOURCE_DIR}/test/scenario/replay.py ${CRUSADER})
   # The missions' scenarios (No Regret's missions): the starts, the pads,

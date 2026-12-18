@@ -2,11 +2,19 @@
 #include "gamefolder.h"
 #include "files.h"
 #include "gamememory.h"
+#include "host.h"
+#include "hostpath.h"
+#include "playerfolder.h"
+#include "portversion.h"
 #include "profile.h"
+#include "report.h"
 
 #include <array>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -83,6 +91,24 @@ Original originalAt(const fs::path &program)
     const std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     return originalOf(program.filename().string(), bytes.size(), fnv1a64(bytes));
 }
+
+/* A host environment variable as a path, empty without it: Windows'
+ * in wide characters, which a user's name may need. */
+fs::path environmentPath(const char *name)
+{
+#ifdef _WIN32
+    const std::wstring wide(name, name + std::strlen(name));
+    const wchar_t *value = _wgetenv(wide.c_str());
+#else
+    const char *value = std::getenv(name);
+#endif
+    return value != nullptr ? fs::path(value) : fs::path();
+}
+
+/* The run's player's folder (enterGameFolder), and why it could not be
+ * made, for the start's check (checkWritableFolder). */
+fs::path chosenPlayerFolder;
+std::error_code playerFolderError;
 
 GameFolder findFolder()
 {
@@ -198,6 +224,11 @@ const char *fileLastGame()
     return last.c_str();
 }
 
+const fs::path &playerFolder()
+{
+    return chosenPlayerFolder;
+}
+
 void enterGameFolder()
 {
     const GameFolder &folder = gameFolder();
@@ -205,18 +236,65 @@ void enterGameFolder()
     if (folder.path != fs::current_path(error)) {
         fs::current_path(folder.path, error);
     }
-    /* The game's saves go in SAVEGAME, which GOG's installer makes and the
-     * game does not; innoextract writes the installer's empty folders under
-     * app. */
-    if (!folder.program.empty() && entryNamed(folder.path, "SAVEGAME").empty()) {
+    PlayerFolderAsk ask;
+#ifdef _WIN32
+    ask.windows = true;
+#endif
+    ask.original = !folder.program.empty();
+    ask.script = std::getenv("REGRET_SCRIPT") != nullptr;
+    ask.asked = environmentPath("REGRET_PLAYER_FOLDER");
+    ask.localAppData = environmentPath("LOCALAPPDATA");
+    ask.game = folder.original.game;
+    chosenPlayerFolder = playerFolderOf(ask);
+    if (!chosenPlayerFolder.empty()) {
+        const PlayerFolderMade made = makePlayerFolder(chosenPlayerFolder, folder.path);
+        playerFolderError = made.error;
+        portPlayerFolder(chosenPlayerFolder);
+        if (made.made) {
+            const std::string text = "the saves and the settings are kept in " + portPathText(chosenPlayerFolder) +
+                                     " from now on, those of " + portPathText(folder.path) + " copied there";
+            hostNotice(text.c_str());
+        }
+    } else if (!folder.program.empty() && entryNamed(folder.path, "SAVEGAME").empty()) {
+        /* The game's saves go in SAVEGAME, which GOG's installer makes and
+         * the game does not; innoextract writes the installer's empty
+         * folders under app. */
         fs::create_directory(folder.path / "SAVEGAME", error);
     }
     if (!folder.program.empty() && !folder.original.known) {
         std::fprintf(stderr,
                      "%s: %s is not the version the port was made from (No Regret 1.06's REGRET.EXE, No Remorse "
                      "1.21's CRUSADER.EXE, as GOG sells them); the game may not run as it should\n",
-                     PROFILE_NAME, folder.program.string().c_str());
+                     PROFILE_NAME, portPathText(folder.program).c_str());
     }
+}
+
+void checkWritableFolder()
+{
+    const fs::path folder = chosenPlayerFolder.empty() ? fs::current_path() : chosenPlayerFolder;
+    /* The error as C's errno names it where it can (Windows' own words are
+     * in the system's code page). */
+    std::string reason = playerFolderError ? playerFolderError.default_error_condition().message() : "";
+    if (reason.empty()) {
+        const fs::path probe = folder / (std::string(PROFILE_NAME) + "-write-check.tmp");
+        if (std::FILE *file = portHostFopen(probe, "wb")) {
+            std::fclose(file);
+            std::error_code ignored;
+            fs::remove(probe, ignored);
+            return;
+        }
+        reason = std::strerror(errno);
+    }
+    while (!reason.empty() && (reason.back() == '\n' || reason.back() == '\r' || reason.back() == '.')) {
+        reason.pop_back();
+    }
+    if (chosenPlayerFolder.empty()) {
+        portCannotStart("%s cannot write to the game's folder:\n%s\n(%s)\n\nThe saves and the settings are kept there: "
+                        "copy the game to a folder you can write to, or give yourself the right to write to this one.",
+                        PORT_NAME, portPathText(folder).c_str(), reason.c_str());
+    }
+    portCannotStart("%s cannot write to the folder for its saves and settings:\n%s\n(%s)", PORT_NAME,
+                    portPathText(folder).c_str(), reason.c_str());
 }
 
 void leaveGameFolder()
